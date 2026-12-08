@@ -129,3 +129,10 @@
 .rd .cl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .rd .cl-grid .cl-wide{grid-column:1/-1}
 @media(min-width:1100px){.rd .cl-grid{grid-template-columns:1.3fr 1.1fr 1.2fr .8fr}}
+
+/* H1 headline quick options */
+.rd .h1opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rd .h1opts button{all:unset;box-sizing:border-box;cursor:pointer;font-size:12.5px;line-height:1.35;padding:7px 11px;border-radius:9px;border:1px solid rgba(148,163,184,.35);background:rgba(148,163,184,.08);color:inherit;max-width:100%}
+.rd .h1opts button:hover{border-color:#f59e0b}
+.rd .h1opts button.on{background:#f59e0b;border-color:#f59e0b;color:#111}
+.rd .h1opts button:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DESIGN_NAMES } from '../designs/shared';
+import { h1OptionsFor } from '../../data/h1Options';
 import './rd.css';
 import {
   addHistory, CompactClinic, compactFromLongLink, detectNiche, linkOrigin, loadHistory, NICHES, Niche,
@@ -274,7 +275,8 @@ const Dashboard: React.FC = () => {
                       <label className="f" htmlFor={`rd-d${i}`}>Doctor ka naam<input id={`rd-d${i}`} value={e.d} onChange={x => upd(i, 'd', x.target.value)} placeholder="Dr. M. Safdar Iqbal Hashmi" /></label>
                       <label className="f" htmlFor={`rd-dt${i}`}>Qualification<input id={`rd-dt${i}`} value={e.dt} onChange={x => upd(i, 'dt', x.target.value)} placeholder="MBBS, FCPS (Eye), DOMS" /></label>
                       <label className="f" htmlFor={`rd-p${i}`}>Phone<input id={`rd-p${i}`} value={e.p} onChange={x => upd(i, 'p', x.target.value)} placeholder="03044485777" inputMode="tel" /></label>
-                      <label className="f cl-wide" htmlFor={`rd-hl${i}`}>Headline (H1) <span className="hint">(site ka sab se bada text: kya treatments, kaun sa speciality. Khaali = niche ka default)</span><input id={`rd-hl${i}`} value={e.hl} onChange={x => upd(i, 'hl', x.target.value)} placeholder="Nose, Liposuction, Tummy Tuck & Burn Scars: FCPS Plastic Surgeon" /></label>
+                      <div className="f cl-wide"><label htmlFor={`rd-hl${i}`}>Headline (H1) <span className="hint">(neeche se ek chunein ya khud likhein. Khaali = niche ka default)</span></label><input id={`rd-hl${i}`} value={e.hl} onChange={x => upd(i, 'hl', x.target.value)} placeholder="Neeche diye options mein se chunein, ya apni headline likhein" />
+                        <div className="h1opts" role="group" aria-label="Headline options">{h1OptionsFor(e.n === 'auto' ? detectNiche(e.b) : e.n, e.c).map(t => <button type="button" key={t} className={e.hl === t ? 'on' : ''} aria-pressed={e.hl === t} onClick={() => upd(i, 'hl', e.hl === t ? '' : t)}>{t}</button>)}</div></div>
                       <label className="f cl-wide" htmlFor={`rd-a${i}`}>Address<input id={`rd-a${i}`} value={e.a} onChange={x => upd(i, 'a', x.target.value)} placeholder="20-30, Zainab Arcade, Nishtar Rd, Multan" /></label>
                     </div>
                     <button type="button" className="more-toggle" onClick={() => upd(i, 'open', !e.open)}>{e.open ? '− Kam details' : '+ Aur details (timings, fee, city, WhatsApp) — optional'}</button>
