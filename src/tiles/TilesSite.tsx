@@ -178,7 +178,7 @@ export const TilesSite: React.FC<Props> = ({ state, addLead }) => {
               </div>
             </div>
             <div className="wall" aria-hidden="true">
-              <div className="big"><img src={TPHOTO(SCENES.showroom, 900, 900)} alt="" loading="eager" /><span className="cap">Our showroom, {city}</span></div>
+              <div className="big"><img src={TPHOTO(SCENES.living, 900, 900)} alt="" loading="eager" /><span className="cap">Statuario marble-look floor</span></div>
               <div><img src={TPHOTO('1541320779116-ec4a3d4692bc', 400, 400)} alt="" /></div>
               <div><img src={TPHOTO('1580398814575-816cf5faebad', 400, 400)} alt="" /></div>
               <div className="solid"><b>{brands.length}+</b><span>Local & imported brands</span></div>
