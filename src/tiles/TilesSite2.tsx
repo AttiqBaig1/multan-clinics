@@ -100,8 +100,8 @@ export const TilesSite2: React.FC<{ state: TilesState; addLead: (l: Omit<Lead, '
               <div className="rounded-3xl bg-slate-900/80 backdrop-blur border border-white/10 p-5 sm:p-6 shadow-2xl shadow-emerald-900/30">
                 <div className="relative rounded-2xl overflow-hidden h-44">
                   <img src={TPHOTO(SCENES.showroom, 900, 500)} onError={fallback} alt={`${shop.name} tile showroom in ${city}`} className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 to-transparent" />
-                  <span className="absolute top-3 left-3"><Pill dark><Store className="w-3.5 h-3.5" />Tile Showroom</Pill></span>
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/30" />
+                  <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 bg-slate-950/85 text-emerald-300 border border-emerald-400/40 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"><Store className="w-3.5 h-3.5" />Tile Showroom</span>
                   <span className="absolute bottom-3 left-4 font-bold">{shop.name}</span>
                 </div>
                 <div className="flex items-center justify-between mt-5">
