@@ -21,7 +21,8 @@ const rs = (n: number) => `Rs ${Math.round(n).toLocaleString('en-PK')}`;
 
 export const TilesAdmin: React.FC<Props> = ({ slug, state, update, reset, onExit }) => {
   const authKey = `tiles-admin:${slug}`;
-  const [ok, setOk] = useState(() => { try { return sessionStorage.getItem(authKey) === '1'; } catch { return false; } });
+  // Demo admin is open to anyone with the link (no password), so leads can try it straight away.
+  const [ok, setOk] = useState(true);
   const [u, setU] = useState('');
   const [p, setP] = useState('');
   const [err, setErr] = useState('');
@@ -97,7 +98,7 @@ const Panel: React.FC<Omit<Props, 'slug'> & { logout: () => void }> = ({ state, 
         ))}
         <div className="bottom">
           <button className="nav" onClick={onExit}><ExternalLink />View website</button>
-          <button className="nav" onClick={logout}><LogOut />Log out</button>
+
         </div>
       </aside>
 
