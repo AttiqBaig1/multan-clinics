@@ -12,7 +12,12 @@ import { DesignOptions } from './components/designs/DesignOptions';
 import { ClinicTemplateData, MULTAN_PRESETS } from './data/multanTemplates';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { ClinicDashboard } from './components/dashboard/ClinicDashboard';
-import { detectNiche, fetchClient } from './utils/clientStore';
+import { detectNiche, fetchCompact, fromCompact, slugify, type CompactClinic } from './utils/clientStore';
+import { TilesApp } from './tiles/TilesApp';
+import type { ShopInfo } from './tiles/tilesData';
+
+const TILES_RE = /\btiles?\b|ceramics?|sanitary|marble|granite|porcelain/i;
+const shopFromCompact = (o: CompactClinic): Partial<ShopInfo> => ({ name: o.b, owner: o.d, phone: o.p, whatsapp: o.w, address: o.a, city: o.c, headline: o.hl, timings: o.tm });
 import { findClientBySlug, slugToTitleCase, deriveClinicFromSlug, STORAGE_KEYS } from './utils/slugRegistry';
 import { Sparkles, Stethoscope, Sliders, Layers, RefreshCw, Zap, MessageCircle, Lock, ShieldCheck, Key } from 'lucide-react';
 
@@ -49,6 +54,10 @@ function SiteApp() {
   const [pinInput, setPinInput] = useState<string>('');
   const [pinError, setPinError] = useState<boolean>(false);
   const [remoteLoading, setRemoteLoading] = useState<boolean>(false);
+  // tile shop demos (niche "tiles") have their own website + admin
+  const [tiles, setTilesState] = useState<{ slug: string; shop: Partial<ShopInfo> } | null>(null);
+  const tilesRef = React.useRef<string>('');
+  const setTiles = (t: { slug: string; shop: Partial<ShopInfo> }) => { tilesRef.current = t.slug; setTilesState(t); };
 
   useEffect(() => {
     const parseUrl = () => {
@@ -67,6 +76,8 @@ function SiteApp() {
 
       // Determine active slug from Path, Query parameter, or Hash
       let activeSlug = clientSlugQuery || cleanPath || hash;
+      // tile demo already open: "#admin" only switches to its admin panel
+      if (tilesRef.current && (hash === 'admin' || hash === '') && (cleanPath || 'tiles') === tilesRef.current) return;
 
       // Filter out non-slug internal words
       if (activeSlug === 'index.html' || activeSlug === 'studio' || activeSlug === 'admin' || activeSlug === 'master') {
@@ -105,6 +116,10 @@ function SiteApp() {
       const timingsParam = params.get('timings') || params.get('tm');
       const feeParam = params.get('fee') || params.get('f') || params.get('consultationFee');
 
+      if (nicheParam === 'tiles') {
+        setTiles({ slug: cleanPath || slugify(nameParam || 'tiles') || 'tiles', shop: { name: nameParam || undefined, phone: phoneParam || undefined, whatsapp: whatsAppParam || undefined, address: addressParam || undefined, city: params.get('city') || undefined, headline: taglineParam || undefined, timings: timingsParam || undefined } });
+        return;
+      }
       if (nameParam || doctorParam || phoneParam || addressParam || nicheParam || taglineParam || doctorTitleParam || params.get('demo') === 'true') {
         let detectedNiche: ClinicTemplateData['niche'] = (nicheParam as ClinicTemplateData['niche']) || 'dental';
         if (!nicheParam && nameParam) detectedNiche = detectNiche(nameParam);
@@ -177,8 +192,9 @@ function SiteApp() {
       if (activeSlug && /^[a-z0-9-]{3,}$/i.test(activeSlug)) {
         const slugNow = activeSlug;
         setRemoteLoading(true);
-        fetchClient(slugNow).then(remote => {
-          if (remote) setActiveData(remote);
+        fetchCompact(slugNow).then(remote => {
+          if (remote && remote.n === 'tiles') setTiles({ slug: slugNow, shop: shopFromCompact(remote) });
+          else if (remote) setActiveData(fromCompact(remote));
           else fallbackFromSlug(slugNow);
         }).finally(() => setRemoteLoading(false));
         return;
@@ -188,6 +204,11 @@ function SiteApp() {
 
     // Not saved anywhere: guess from the words in the slug
     const fallbackFromSlug = (activeSlug: string) => {
+      // unsaved tile shop link: /al-noor-tiles
+      if (activeSlug && TILES_RE.test(activeSlug.replace(/-/g, ' '))) {
+        setTiles({ slug: activeSlug, shop: activeSlug.toLowerCase() === 'tiles' ? {} : { name: slugToTitleCase(activeSlug) } });
+        return;
+      }
       // 5. Preset niche match by slug/hash (e.g. /physio, #dental, /skin, /ortho)
       if (activeSlug) {
         const matchedPresetBySlug = MULTAN_PRESETS.find(p => 
@@ -233,6 +254,8 @@ function SiteApp() {
       setPinError(true);
     }
   };
+
+  if (tiles) return <><TilesApp key={tiles.slug} slug={tiles.slug} shop={tiles.shop} /><ToastContainer /></>;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-amber-400 selection:text-slate-950">

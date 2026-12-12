@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DESIGN_NAMES } from '../designs/shared';
 import { h1OptionsFor } from '../../data/h1Options';
+import { tilesH1Options } from '../../tiles/tilesData';
+
+const TILES_RE = /\btiles?\b|ceramics?|sanitary|marble|granite|porcelain/i;
 import './rd.css';
 import {
   addHistory, CompactClinic, compactFromLongLink, detectNiche, linkOrigin, loadHistory, NICHES, Niche,
@@ -26,7 +29,7 @@ Smile Dental Studio,dental,Dr. Ayesha Khan,"BDS, FCPS (Orthodontics)",Painless D
 City Physio & Rehab,physio,Dr. Usman Ali,"DPT, MS (Neuro)",Back & Joint Pain Relief,03111234567,,"Gulgasht Colony",Multan,10:00 AM - 06:00 PM,"Rs. 2,000"`;
 
 interface Entry {
-  b: string; n: Niche | 'auto'; d: string; p: string;
+  b: string; n: Niche | 'auto' | 'tiles'; d: string; p: string;
   dt: string; hl: string; w: string; a: string; c: string; tm: string; f: string; open: boolean;
 }
 const blank = (): Entry => ({ b: '', n: 'auto', d: '', p: '', dt: '', hl: '', w: '', a: '', c: 'Multan', tm: '', f: '', open: false });
@@ -74,13 +77,13 @@ function rowsFromCsv(text: string): CompactClinic[] {
   return rows.slice(1).map(r => {
     const o: CompactClinic = {};
     map.forEach((key, i) => { const v = (r[i] || '').trim(); if (v) (o as any)[key] = v; });
-    if (o.n) o.n = NICHES.some(x => x.id === o.n!.toLowerCase()) ? o.n.toLowerCase() : detectNiche(o.n);
+    if (o.n) o.n = /tile/i.test(o.n) ? 'tiles' : NICHES.some(x => x.id === o.n!.toLowerCase()) ? o.n.toLowerCase() : detectNiche(o.n);
     return o;
   }).filter(o => o.b);
 }
 
 const finish = (o: CompactClinic): CompactClinic => {
-  const out: CompactClinic = { ...o, c: o.c || 'Multan', n: o.n || detectNiche(`${o.b || ''} ${o.hl || ''}`) };
+  const out: CompactClinic = { ...o, c: o.c || 'Multan', n: o.n || (TILES_RE.test(o.b || '') ? 'tiles' : detectNiche(`${o.b || ''} ${o.hl || ''}`)) };
   if (out.p && !out.w) out.w = toWhatsApp(out.p);
   return out;
 };
@@ -184,6 +187,7 @@ const Dashboard: React.FC = () => {
 
   // ---------------------------------------------------------------- 2. clinics
   const [method, setMethod] = useState<'manual' | 'csv'>('manual');
+  const [biz, setBiz] = useState<'clinic' | 'tiles'>('clinic');
   const [entries, setEntries] = useState<Entry[]>([blank()]);
   const [csvRows, setCsvRows] = useState<CompactClinic[]>([]);
   const [csvErr, setCsvErr] = useState('');
@@ -201,10 +205,11 @@ const Dashboard: React.FC = () => {
     setCsvRows(rows);
   };
   const toSave: CompactClinic[] = method === 'csv'
-    ? csvRows
+    ? (biz === 'tiles' ? csvRows.map(r => ({ ...r, n: 'tiles' })) : csvRows)
     : entries.filter(e => e.b.trim()).map(e => {
       const o: CompactClinic = { b: e.b.trim(), d: e.d.trim(), p: e.p.trim(), dt: e.dt.trim(), hl: e.hl.trim(), w: e.w.trim(), a: e.a.trim(), c: e.c.trim(), tm: e.tm.trim(), f: e.f.trim() };
-      if (e.n !== 'auto') o.n = e.n;
+      if (biz === 'tiles') o.n = 'tiles';
+      else if (e.n !== 'auto' && e.n !== 'tiles') o.n = e.n;
       return Object.fromEntries(Object.entries(o).filter(([, v]) => v)) as CompactClinic;
     });
 
@@ -214,7 +219,7 @@ const Dashboard: React.FC = () => {
     download('clinic-demo-links.csv', '﻿' + [head, ...body].join('\n'));
   };
   const allLinks = sites.map(s => `${s.data.b}: ${s.link}`).join('\n');
-  const nicheLabel = (n?: string) => NICHES.find(x => x.id === n)?.label || n || '';
+  const nicheLabel = (n?: string) => (n === 'tiles' ? '🧱 Tiles Shop' : NICHES.find(x => x.id === n)?.label || n || '');
 
   return (
     <div className="rd"><div className="shell">
@@ -242,7 +247,14 @@ const Dashboard: React.FC = () => {
 
         {/* ---------- 2. CLINICS ---------- */}
         <section className="panel" id="rd-gen">
-          <div className="ph"><span className="n">1</span><div><h2>Clinic ki details</h2><p>Clinic ka naam, doctor, qualification, phone aur address — ek ek karke ya CSV se poori list.</p></div>
+          <div className="biz-type" role="radiogroup" aria-label="Business type">
+            {([['clinic', '🩺', 'Clinic / Hospital', 'Doctors ki websites · 6 designs'], ['tiles', '🧱', 'Tiles Shop', 'Showroom website + admin panel']] as const).map(([v, ic, l, d]) => (
+              <button key={v} type="button" role="radio" aria-checked={biz === v} className={`type-opt ${biz === v ? 'on' : ''}`} onClick={() => setBiz(v)}>
+                <span className="ic" aria-hidden="true">{ic}</span><span><b>{l}</b><small>{d}</small></span>
+              </button>
+            ))}
+          </div>
+          <div className="ph"><span className="n">1</span><div><h2>{biz === 'tiles' ? 'Tiles shop ki details' : 'Clinic ki details'}</h2><p>{biz === 'tiles' ? 'Shop ka naam, phone aur address. Link banega jaise websitedemos.space/al-noor-tiles' : 'Clinic ka naam, doctor, qualification, phone aur address — ek ek karke ya CSV se poori list.'}</p></div>
             <div className="right seg" role="group" aria-label="Input method">
               <button type="button" aria-pressed={method === 'manual'} onClick={() => setMethod('manual')}>✍️ Manual entry</button>
               <button type="button" aria-pressed={method === 'csv'} onClick={() => setMethod('csv')}>📄 Upload CSV</button>
@@ -263,28 +275,28 @@ const Dashboard: React.FC = () => {
                 {entries.map((e, i) => (
                   <div className="biz" key={i}>
                     <div className="cl-head"><span className="idx">#{i + 1}</span>
-                      <label className="f cl-niche" htmlFor={`rd-n${i}`}>Niche
+                      {biz === 'clinic' && <label className="f cl-niche" htmlFor={`rd-n${i}`}>Niche
                         <select id={`rd-n${i}`} value={e.n} onChange={x => upd(i, 'n', x.target.value)}>
                           <option value="auto">Auto (naam se){e.b ? ` → ${nicheLabel(detectNiche(e.b))}` : ''}</option>
                           {NICHES.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
                         </select>
-                      </label>
+                      </label>}
                     </div>
                     <div className="cl-grid">
-                      <label className="f" htmlFor={`rd-b${i}`}>Clinic / Hospital name<input id={`rd-b${i}`} value={e.b} onChange={x => upd(i, 'b', x.target.value)} placeholder="Laser Eye Centre Multan" /></label>
-                      <label className="f" htmlFor={`rd-d${i}`}>Doctor ka naam<input id={`rd-d${i}`} value={e.d} onChange={x => upd(i, 'd', x.target.value)} placeholder="Dr. M. Safdar Iqbal Hashmi" /></label>
-                      <label className="f" htmlFor={`rd-dt${i}`}>Qualification<input id={`rd-dt${i}`} value={e.dt} onChange={x => upd(i, 'dt', x.target.value)} placeholder="MBBS, FCPS (Eye), DOMS" /></label>
+                      <label className="f" htmlFor={`rd-b${i}`}>{biz === 'tiles' ? 'Shop name' : 'Clinic / Hospital name'}<input id={`rd-b${i}`} value={e.b} onChange={x => upd(i, 'b', x.target.value)} placeholder={biz === 'tiles' ? 'Al Noor Tiles' : 'Laser Eye Centre Multan'} /></label>
+                      {biz === 'clinic' && <label className="f" htmlFor={`rd-d${i}`}>Doctor ka naam<input id={`rd-d${i}`} value={e.d} onChange={x => upd(i, 'd', x.target.value)} placeholder="Dr. M. Safdar Iqbal Hashmi" /></label>}
+                      {biz === 'clinic' && <label className="f" htmlFor={`rd-dt${i}`}>Qualification<input id={`rd-dt${i}`} value={e.dt} onChange={x => upd(i, 'dt', x.target.value)} placeholder="MBBS, FCPS (Eye), DOMS" /></label>}
                       <label className="f" htmlFor={`rd-p${i}`}>Phone<input id={`rd-p${i}`} value={e.p} onChange={x => upd(i, 'p', x.target.value)} placeholder="03044485777" inputMode="tel" /></label>
                       <div className="f cl-wide"><label htmlFor={`rd-hl${i}`}>Headline (H1) <span className="hint">(neeche se ek chunein ya khud likhein. Khaali = niche ka default)</span></label><input id={`rd-hl${i}`} value={e.hl} onChange={x => upd(i, 'hl', x.target.value)} placeholder="Neeche diye options mein se chunein, ya apni headline likhein" />
-                        <div className="h1opts" role="group" aria-label="Headline options">{h1OptionsFor(e.n === 'auto' ? detectNiche(e.b) : e.n, e.c).map(t => <button type="button" key={t} className={e.hl === t ? 'on' : ''} aria-pressed={e.hl === t} onClick={() => upd(i, 'hl', e.hl === t ? '' : t)}>{t}</button>)}</div></div>
-                      <label className="f cl-wide" htmlFor={`rd-a${i}`}>Address<input id={`rd-a${i}`} value={e.a} onChange={x => upd(i, 'a', x.target.value)} placeholder="20-30, Zainab Arcade, Nishtar Rd, Multan" /></label>
+                        <div className="h1opts" role="group" aria-label="Headline options">{(biz === 'tiles' ? tilesH1Options(e.c) : h1OptionsFor(e.n === 'auto' || e.n === 'tiles' ? detectNiche(e.b) : e.n, e.c)).map(t => <button type="button" key={t} className={e.hl === t ? 'on' : ''} aria-pressed={e.hl === t} onClick={() => upd(i, 'hl', e.hl === t ? '' : t)}>{t}</button>)}</div></div>
+                      <label className="f cl-wide" htmlFor={`rd-a${i}`}>Address<input id={`rd-a${i}`} value={e.a} onChange={x => upd(i, 'a', x.target.value)} placeholder={biz === 'tiles' ? 'Shop 12, Bosan Road, near Chungi No. 9, Multan' : '20-30, Zainab Arcade, Nishtar Rd, Multan'} /></label>
                     </div>
-                    <button type="button" className="more-toggle" onClick={() => upd(i, 'open', !e.open)}>{e.open ? '− Kam details' : '+ Aur details (timings, fee, city, WhatsApp) — optional'}</button>
+                    <button type="button" className="more-toggle" onClick={() => upd(i, 'open', !e.open)}>{e.open ? '− Kam details' : biz === 'tiles' ? '+ Aur details (timings, city, WhatsApp) — optional' : '+ Aur details (timings, fee, city, WhatsApp) — optional'}</button>
                     {e.open && (
                       <div className="biz-more">
                         <label className="f" htmlFor={`rd-c${i}`}>City<input id={`rd-c${i}`} value={e.c} onChange={x => upd(i, 'c', x.target.value)} /></label>
                         <label className="f" htmlFor={`rd-tm${i}`}>Timings<input id={`rd-tm${i}`} value={e.tm} onChange={x => upd(i, 'tm', x.target.value)} placeholder="03:30 PM - 08:30 PM (Mon - Sat)" /></label>
-                        <label className="f" htmlFor={`rd-f${i}`}>Fee<input id={`rd-f${i}`} value={e.f} onChange={x => upd(i, 'f', x.target.value)} placeholder="Rs. 1,500" /></label>
+                        {biz === 'clinic' && <label className="f" htmlFor={`rd-f${i}`}>Fee<input id={`rd-f${i}`} value={e.f} onChange={x => upd(i, 'f', x.target.value)} placeholder="Rs. 1,500" /></label>}
                         <label className="f" htmlFor={`rd-w${i}`}>WhatsApp <span className="hint">(khaali = phone)</span><input id={`rd-w${i}`} value={e.w} onChange={x => upd(i, 'w', x.target.value)} placeholder="923044485777" /></label>
                       </div>
                     )}
@@ -358,6 +370,12 @@ const Dashboard: React.FC = () => {
                       <button className="btn" type="button" onClick={() => copy(s.link, 'p' + s.key)}>{copiedKey === 'p' + s.key ? 'Copy ho gaya ✓' : '📋 Copy link'}</button>
                       <a className="btn ghost" href={s.link} target="_blank" rel="noopener noreferrer">Naye tab mein kholein ↗</a>
                     </div>
+                    {s.data.n === 'tiles' ? (
+                      <div className="bar" style={{ marginTop: 10 }}>
+                        <a className="btn primary" href={`${s.link}#admin`} target="_blank" rel="noopener noreferrer">🔐 Admin panel kholein ↗</a>
+                        <span style={{ color: 'var(--muted)', fontSize: 13 }}>Demo login: admin / tiles123</span>
+                      </div>
+                    ) : <>
                     <div className="bar" style={{ marginTop: 10 }}>
                       <button className="btn primary" type="button" onClick={() => copy(`${s.link}?v=options`, 'o' + s.key)}>{copiedKey === 'o' + s.key ? 'Copy ho gaya ✓' : '🎨 Copy "6 designs" link (clinic ko bhejein)'}</button>
                       <a className="btn ghost" href={`${s.link}?v=options`} target="_blank" rel="noopener noreferrer">6 designs kholein ↗</a>
@@ -372,6 +390,7 @@ const Dashboard: React.FC = () => {
                         </a>
                       ))}
                     </div>
+                    </>}
                     <div className="frame"><iframe title={`Preview of ${s.data.b}`} src={`/${s.slug}`} loading="lazy" /></div>
                   </div>
                 </details>

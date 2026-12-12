@@ -111,6 +111,7 @@ export function compactFromLongLink(url: string): CompactClinic | null {
 /** "laser-eye-centre-multan": the clinic name, plus the city when the name does not include it. */
 export function slugFor(o: CompactClinic): string {
   const name = slugify(o.b || o.d || 'clinic');
+  if (o.n === 'tiles') return name; // tile shops: websitedemos.space/al-noor-tiles
   const city = slugify(o.c || 'Multan');
   return city && !name.split('-').join('-').includes(city) ? `${name}-${city}` : name;
 }
