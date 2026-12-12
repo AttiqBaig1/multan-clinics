@@ -372,7 +372,9 @@ const Dashboard: React.FC = () => {
                     </div>
                     {s.data.n === 'tiles' ? (
                       <div className="bar" style={{ marginTop: 10 }}>
-                        <a className="btn primary" href={`${s.link}#admin`} target="_blank" rel="noopener noreferrer">🔐 Admin panel kholein ↗</a>
+                        <button className="btn primary" type="button" onClick={() => copy(`${s.link}?v=2`, 'd2' + s.key)}>{copiedKey === 'd2' + s.key ? 'Copy ho gaya ✓' : '🎨 Copy Design 2 link'}</button>
+                        <a className="btn ghost" href={`${s.link}?v=2`} target="_blank" rel="noopener noreferrer">Design 2 kholein ↗</a>
+                        <a className="btn ghost" href={`${s.link}#admin`} target="_blank" rel="noopener noreferrer">🔐 Admin panel ↗</a>
                         <span style={{ color: 'var(--muted)', fontSize: 13 }}>Demo login: admin / tiles123</span>
                       </div>
                     ) : <>
