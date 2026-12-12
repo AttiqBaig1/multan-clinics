@@ -187,7 +187,7 @@ const Dashboard: React.FC = () => {
 
   // ---------------------------------------------------------------- 2. clinics
   const [method, setMethod] = useState<'manual' | 'csv'>('manual');
-  const [biz, setBiz] = useState<'clinic' | 'tiles'>('clinic');
+  const [biz, setBiz] = useState<'clinic' | 'tiles'>(() => (new URLSearchParams(window.location.search).get('type') === 'tiles' ? 'tiles' : 'clinic'));
   const [entries, setEntries] = useState<Entry[]>([blank()]);
   const [csvRows, setCsvRows] = useState<CompactClinic[]>([]);
   const [csvErr, setCsvErr] = useState('');
